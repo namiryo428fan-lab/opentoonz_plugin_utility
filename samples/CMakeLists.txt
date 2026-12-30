@@ -15,7 +15,7 @@ if(WIN32)
     endif()
 
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP /openmp")
-    set(PLUGIN_UTILITY_LIB "${CMAKE_CURRENT_SOURCE_DIR}/../lib/${CMAKE_CFG_INTDIR}/libopentoonz_plugin_utility")
+    set(PLUGIN_UTILITY_LIB "${CMAKE_CURRENT_SOURCE_DIR}/../lib/${CMAKE_CFG_INTDIR}/libopentoonz_plugin_utility.lib")
 endif(WIN32)
 
 if(APPLE)
