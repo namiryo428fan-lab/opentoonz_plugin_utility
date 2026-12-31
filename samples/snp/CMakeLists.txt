@@ -1,5 +1,5 @@
 set(PLUGIN_NAME OpenCV_SNP)
-set(PLUGIN_VENDOR DWANGO)
+set(PLUGIN_VENDOR Dev)
 
 set(SOURCES
 	src/main.cpp)
@@ -13,7 +13,7 @@ set_target_properties(${PLUGIN_NAME} PROPERTIES
 	LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../lib"
 	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../bin")
 
-add_definitions(-DPLUGIN_NAME="${PLUGIN_NAME}")
-add_definitions(-DPLUGIN_VENDOR="${PLUGIN_VENDOR}")
+add_definitions(-DPLUGIN_NAME=${PLUGIN_NAME})
+add_definitions(-DPLUGIN_VENDOR=${PLUGIN_VENDOR})
 
 target_link_libraries(${PLUGIN_NAME} ${LIBS})

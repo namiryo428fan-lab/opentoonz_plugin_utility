@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>DepthMap_movie プラグイン 使用方法</title>
+<style>
+  body { font-family: "Yu Gothic UI", "Meiryo UI", Meiryo, sans-serif;
+         margin: 2em auto; max-width: 52em; padding: 0 1em;
+         line-height: 1.7; color: #222; }
+  h1 { font-size: 1.5em; border-bottom: 3px solid #4a7ebb; padding-bottom: .3em; }
+  h2 { font-size: 1.2em; border-left: 6px solid #4a7ebb; padding-left: .5em; margin-top: 1.8em; }
+  h3 { font-size: 1.05em; margin-top: 1.3em; }
+  table { border-collapse: collapse; margin: .6em 0; }
+  th, td { border: 1px solid #bbb; padding: .35em .7em; text-align: left; vertical-align: top; }
+  th { background: #eaf1f8; white-space: nowrap; }
+  code { background: #f0f0f0; padding: .1em .35em; border-radius: 3px; font-size: .92em; }
+  .note { background: #fff8e1; border: 1px solid #e0c96a; padding: .6em 1em; margin: .8em 0; }
+  .files { background: #f6f6f6; border: 1px solid #ccc; padding: .6em 1em; font-family: Consolas, monospace; font-size: .92em; white-space: pre-wrap; }
+  ul, ol { margin: .4em 0 .8em; }
+</style>
+</head>
+<body>
+
+<h1>DepthMap_movie プラグイン 使用方法</h1>
+
+<p>本プラグインは、<strong>動画</strong>の各フレームから<strong>深度マップ</strong>（奥行きを白黒の濃淡で表した画像）を生成する、OpenToonz の FX です。
+動画専用の AI モデル（Video Depth Anything）が前後のフレームをまとめて見て奥行きを決めるため、フレームごとに推論する方式（DepthMap_image の AI モード）で起きる深度のチラつきが抑えられます。
+生成した深度マップは <strong>Bokeh Advanced Iwa Fx</strong> の Depth ポートに接続して使います。</p>
+
+<ul>
+  <li>深度の約束：<strong>明るい（白い）ほど遠く、暗い（黒い）ほど手前</strong>です。Bokeh Advanced Iwa Fx の仕様と一致しています。</li>
+  <li>入力は動画レベル 1 つだけです。静止画のレイヤー分けには DepthMap_image をお使いください。</li>
+</ul>
+
+<h2>1. 必要なファイルと配置</h2>
+
+<p>次のファイルが、OpenToonz の stuff フォルダ内の <code>plugins</code> フォルダにそろっている必要があります。</p>
+
+<div class="files">Dev_DepthMap_movie.plugin    （本プラグイン本体）
+depthmap_movie_runner.exe    （AI 推論用の別プロセスプログラム）
+depthmap_movie_help.html     （このヘルプ）
+vda_encoder.onnx             （AI モデル：画像エンコーダー）
+vda_head.onnx                （AI モデル：時間方向ヘッド）
+onnxruntime.dll              （AI 推論ランタイム）
+onnxruntime_providers_shared.dll</div>
+
+<p>また、本プラグインが使う OpenCV の DLL が OpenToonz 本体の隣に必要です。</p>
+
+<div class="files">C:\Program Files\OpenToonz\opencv_world4100.dll</div>
+
+<div class="note">
+<strong>OpenToonz を更新したとき：</strong> plugins フォルダ内のファイルは更新の影響を受けません。
+一方 <code>opencv_world4100.dll</code> は本体フォルダ内にあるため、更新で消える場合があります。
+FX 一覧にプラグインが表示されなくなったら、まずこの DLL が残っているか確認し、消えていれば
+<code>C:\opencv-4.10.0\build\x64\vc16\bin\</code> からコピーし直してください（管理者権限の確認が表示されます）。
+</div>
+
+<p>推論の過程で、plugins フォルダに <code>depthmap_movie_state.bin</code>（後述の「履歴」ファイル、約 226 MB）が自動で作られます。削除しても問題ありません（履歴が初期化されます）。</p>
+
+<h2>2. 入力ポート</h2>
+
+<table>
+  <tr><th>ポート</th><th>説明</th></tr>
+  <tr><td>Source</td><td>動画のレベルを接続します。フレームは<strong>時間順に</strong>計算されることを前提としています（「5. 使い方のコツ」参照）。</td></tr>
+</table>
+
+<h2>3. 原理（どうやって深度を作るか）</h2>
+
+<h3>静止画方式との違い</h3>
+<p>静止画用の深度推定（DepthMap_image の AI モード）は、1 フレームごとに独立して奥行きを推し量ります。
+そのため、同じ壁面でもフレームごとに推定値がわずかに違い、深度マップがチラついて見えます。
+本プラグインの Video Depth Anything は、<strong>連続する 32 フレームを 1 組としてまとめて処理</strong>し、フレーム同士で奥行きが矛盾しないように決めます。これがチラつきを抑える仕組みです。</p>
+
+<h3>処理の流れ</h3>
+<ol>
+  <li><strong>エンコード</strong>：各フレームを 910×518 px に縮小し、Vision Transformer（DINOv2 系の ViT-S エンコーダー）で特徴に変換します。この特徴はフレームごとに 1 回だけ計算され、履歴ファイルに保存されます。</li>
+  <li><strong>時間方向ヘッド</strong>：直近 32 フレーム分の特徴をまとめて受け取り、フレーム間の対応関係（時間方向のアテンション）を使って、全フレーム分の深度を一貫性のある形で出力します。</li>
+  <li><strong>取り出し</strong>：32 フレーム分の出力のうち、<strong>最新フレームの深度</strong>を結果として返します。過去のフレームの情報が最新フレームの深度を安定させる、という使い方です。</li>
+  <li><strong>正規化</strong>：深度の 0～1 への変換は、最新フレーム単独ではなく<strong>32 フレーム全体の最小～最大</strong>で行います。フレームごとに基準が動かないため、深度のスケールが脈打ちません。</li>
+</ol>
+
+<h3>履歴（ステート）について</h3>
+<ul>
+  <li>特徴の履歴は <code>depthmap_movie_state.bin</code> に保存され、プラグインを再起動しても引き継がれます。</li>
+  <li>カットの切り替わりなど、前フレームとの差が大きい場合は<strong>場面転換と判断して履歴を自動でリセット</strong>します。</li>
+  <li>クリップの先頭など履歴が 32 フレームに満たない場合は、最も古いフレームで穴埋めして処理します。再生が進むにつれて本来の精度になります。</li>
+  <li>タイムラインを飛ばして計算した場合（シーク直後など）は、履歴の中身と実際の前後関係がずれるため、最大で 32 フレームほど深度の一貫性が弱まります。順番に再生・書き出しすれば自然に回復します。</li>
+</ul>
+
+<h2>4. パラメーター</h2>
+
+<h3>Movie グループ</h3>
+<table>
+  <tr><th>名前</th><th>範囲</th><th>初期値</th><th>説明</th></tr>
+  <tr><td>use_history</td><td>0 / 1</td><td>1</td>
+      <td>時間方向の履歴を使うかどうかです。1 で動画としての一貫性が働きます。0 にすると毎フレーム履歴なしで計算します（比較用・トラブル時の切り分け用）。</td></tr>
+</table>
+
+<h3>Output グループ</h3>
+<table>
+  <tr><th>名前</th><th>範囲</th><th>初期値</th><th>説明</th></tr>
+  <tr><td>smooth</td><td>0 ～ 50（px）</td><td>0</td><td>深度マップ全体をぼかして滑らかにします。</td></tr>
+  <tr><td>invert</td><td>0 / 1</td><td>0</td><td>1 にすると深度の白黒を反転します。</td></tr>
+</table>
+
+<div class="note">
+推論サイズはモデルの仕様で 910×518 px に固定されています（変更用パラメーターはありません）。
+深度は低周波の情報ですので、ボケ用途ではこの解像度で実用上問題ありません。
+</div>
+
+<h2>5. 使い方のコツ</h2>
+
+<ul>
+  <li><strong>フレームは時間順に計算してください。</strong>プレビュー再生やレンダリングのように順番に進む使い方で本来の性能が出ます。特定フレームだけを繰り返し表示すると、そのフレームの再計算はキャッシュで高速ですが、履歴は最後に計算した流れのものになります。</li>
+  <li>別のクリップに切り替えるときは、場面転換の自動検出が働きます。検出が漏れて深度がおかしい場合は、use_history を一度 0 にしてから 1 に戻すか、<code>depthmap_movie_state.bin</code> を削除してください。</li>
+  <li>処理は重めです。1 フレームごとに「エンコード＋32 フレーム分のヘッド計算」が走るため、数秒単位の時間がかかります。長いカットの最終レンダリング向けとお考えください。</li>
+  <li>メモリも多く使います（数 GB 級）。Bokeh 系 Fx と併用する場合は特に余裕を見てください。</li>
+</ul>
+
+<h2>6. 基本的な使い方（Bokeh Advanced Iwa Fx と組み合わせる）</h2>
+
+<ol>
+  <li>FX Schematic に、動画レベル、本プラグイン、Bokeh Advanced Iwa Fx を配置します。</li>
+  <li>動画レベルを本プラグインの <strong>Source</strong> に接続します。</li>
+  <li>動画レベルを Bokeh Advanced Iwa Fx の <strong>Source 1</strong> に、本プラグインの出力を <strong>Depth 1</strong> に接続します。</li>
+  <li>Bokeh Advanced Iwa Fx の <strong>Iris</strong> ポートに、絞りの形を描いた画像（白い円など）を接続します。<strong>Iris が未接続だと効果が計算されません。</strong></li>
+  <li>Bokeh Advanced Iwa Fx の Source 1 の設定で、<strong>Depth Image = 1</strong>、<strong>Depth Range = 0.0 ～ 1.0</strong> にします。</li>
+  <li><strong>On-Focus Distance</strong> でピント位置を決め、<strong>Bokeh Amount</strong> でボケの強さを調整します。</li>
+  <li>フレームを先頭から順に再生（またはレンダリング）して、深度が安定していることを確認します。</li>
+</ol>
+
+<h2>7. AI の実行について</h2>
+
+<ul>
+  <li>推論は <strong>別プロセス（depthmap_movie_runner.exe）</strong> で実行されます。推論側で問題が起きても OpenToonz 本体が固まることはありません（最長 300 秒で打ち切り、その場合は上下グラデーションに自動で切り替わります）。</li>
+  <li>同じフレームに対する推論結果はキャッシュされ、再計算されません。</li>
+  <li>推論は<strong>完全にこの PC の中だけで</strong>行われます。外部への送信は一切ありません（推論ランタイムのテレメトリも無効化しています）。</li>
+  <li>使用モデル：Video Depth Anything Small（Apache License 2.0）。Depth Anything V2 を土台に、時間方向の一貫性を学習したモデルです。推論ランタイム：ONNX Runtime。</li>
+</ul>
+
+<h2>8. トラブルシューティング</h2>
+
+<table>
+  <tr><th>症状</th><th>確認すること</th></tr>
+  <tr><td>FX 一覧にプラグインが出てこない</td>
+      <td><code>C:\Program Files\OpenToonz\opencv_world4100.dll</code> があるか確認してください（「1.」の注意参照）。OpenToonz を再起動してください。</td></tr>
+  <tr><td>単なるグラデーションになってしまう</td>
+      <td>AI の読み込みに失敗すると自動でグラデーションに切り替わります。plugins フォルダに <code>depthmap_movie_runner.exe</code>、<code>vda_encoder.onnx</code>、<code>vda_head.onnx</code>、<code>onnxruntime.dll</code> があるか確認してください。</td></tr>
+  <tr><td>深度が思ったのと逆になっている</td>
+      <td>invert を 1 にしてください。</td></tr>
+  <tr><td>シークした後に深度が安定しない</td>
+      <td>仕様です（「3. 原理」の履歴の項参照）。先頭から順に再生し直すと回復します。</td></tr>
+  <tr><td>別のクリップなのに前の深度が残る</td>
+      <td>場面転換の自動検出が漏れた可能性があります。<code>depthmap_movie_state.bin</code> を削除してください。</td></tr>
+  <tr><td>動作が重い・メモリ不足になる</td>
+      <td>32 フレーム窓の計算は本質的に重い処理です。他のアプリを閉じてメモリに余裕を持たせてください。</td></tr>
+</table>
+
+<h2>9. 診断ログについて</h2>
+
+<p>plugins フォルダに <code>depthmap_movie_log.txt</code> という診断用ログが自動で記録されます。通常は気にする必要はありません。不具合の調査時に使用します。</p>
+
+</body>
+</html>

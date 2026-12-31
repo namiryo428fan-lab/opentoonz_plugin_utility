@@ -252,6 +252,13 @@ class Fx {
     double const defvalue;
     double const minvalue;
     double const maxvalue;
+    // Host parameter type (TOONZ_PARAM_TYPE_*). Defaults to DOUBLE so
+    // existing prototypes are unchanged; TOONZ_PARAM_TYPE_INT makes the
+    // parameter an integer in the host UI and in value reads.
+    int const type = TOONZ_PARAM_TYPE_DOUBLE;
+    // Item labels for TOONZ_PARAM_TYPE_ENUM, nullptr-terminated;
+    // nullptr for other types.
+    char const* const* enum_items = nullptr;
   };
 
   virtual int param_count() const = 0;

@@ -1,0 +1,135 @@
+﻿
+
+TimeCreated : 2026/12/31 17:20:55
+Message     : 障害が発生しているアプリケーション名: OpenToonz.exe、バージョン: 0.0.0.0、タイム スタンプ: 0x6b0633ee
+              障害が発生したモジュール名: Qt5Core.dll、 バージョン: 5.15.2.0、タイム スタンプ: 0x605c8071
+              例外コード: 0xc0000005
+              フォールト オフセット: 0x00000000001d6e8b
+              フォールト プロセス ID: 0x93F8
+              アプリケーションのフォールトの開始時刻: 0x1DD98FFACA99ABE
+              Faulting アプリケーション パス:  C:\Program Files\OpenToonz\OpenToonz.exe
+              Faulting モジュール パス:  C:\Program Files\OpenToonz\Qt5Core.dll
+              Report Id: f861793b-8de1-4c6c-904c-55098f97d839
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/31 14:46:47
+Message     : 障害が発生しているアプリケーション名: OpenToonz.exe、バージョン: 0.0.0.0、タイム スタンプ: 0x6b0633ee
+              障害が発生したモジュール名: Qt5Core.dll、 バージョン: 5.15.2.0、タイム スタンプ: 0x605c8071
+              例外コード: 0xc0000005
+              フォールト オフセット: 0x00000000001d6e8b
+              フォールト プロセス ID: 0xAAE8
+              アプリケーションのフォールトの開始時刻: 0x1DD98EA3C676083
+              Faulting アプリケーション パス:  C:\Program Files\OpenToonz\OpenToonz.exe
+              Faulting モジュール パス:  C:\Program Files\OpenToonz\Qt5Core.dll
+              Report Id: 5cbbf09a-79c6-4d77-b227-fa18235c2704
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/31 11:18:22
+Message     : 障害が発生しているアプリケーション名: mscorsvw.exe、バージョン: 4.8.10002.0、タイム スタンプ: 0x6a6c0288
+              障害が発生したモジュール名: clr.dll、 バージョン: 4.8.10011.0、タイム スタンプ: 0x6b11cea2
+              例外コード: 0xc0000005
+              フォールト オフセット: 0x000000000005bbcc
+              フォールト プロセス ID: 0x7A2C
+              アプリケーションのフォールトの開始時刻: 0x1DD98CD35713D3A
+              Faulting アプリケーション パス:  C:\Windows\Microsoft.NET\Framework64\v4.0.30319\mscorsvw.exe
+              Faulting モジュール パス:  C:\Windows\Microsoft.NET\Framework64\v4.0.30319\clr.dll
+              Report Id: 4fe8dc3c-8fb1-44a0-907e-10885162a20c
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/31 10:41:06
+Message     : 障害が発生しているアプリケーション名: OpenToonz.exe、バージョン: 0.0.0.0、タイム スタンプ: 0x6b0633ee
+              障害が発生したモジュール名: Qt5Gui.dll、 バージョン: 5.15.2.0、タイム スタンプ: 0x605c82d7
+              例外コード: 0xc0000005
+              フォールト オフセット: 0x0000000000244393
+              フォールト プロセス ID: 0x66EC
+              アプリケーションのフォールトの開始時刻: 0x1DD98C7491927BF
+              Faulting アプリケーション パス:  C:\Program Files\OpenToonz\OpenToonz.exe
+              Faulting モジュール パス:  C:\Program Files\OpenToonz\Qt5Gui.dll
+              Report Id: ac09fe48-fa48-405a-b3b7-bc665e1c7575
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/20 16:36:21
+Message     : 障害が発生しているアプリケーション名: python.exe、バージョン: 3.14.11150.1013、タイム スタンプ: 0x6b17ff1f
+              障害が発生したモジュール名: Qt6Core.dll、 バージョン: 6.12.1.0、タイム スタンプ: 0x6afb0180
+              例外コード: 0xc0000409
+              フォールト オフセット: 0x000000000001cfe8
+              フォールト プロセス ID: 0xA85C
+              アプリケーションのフォールトの開始時刻: 0x1DD905486D4E9F4
+              Faulting アプリケーション パス:  C:\Users\namif\AppData\Local\Programs\Python\Python314\python.exe
+              Faulting モジュール パス:  C:\Users\namif\Documents\vscord\01_ImageToClip\.venv\Lib\site-packages\PySid
+              e6\Qt6Core.dll
+              Report Id: 583b381a-901a-4625-84ac-5a0906163172
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/20 3:34:05
+Message     : 障害が発生しているアプリケーション名: backgroundTaskHost.exe、バージョン: 10.0.26100.9549、タイム スタンプ: 0xfd690d08
+              障害が発生したモジュール名: biwinrt.dll、 バージョン: 10.0.26100.10248、タイム スタンプ: 0x9e76a0bb
+              例外コード: 0xc000027b
+              フォールト オフセット: 0x0000000000012723
+              フォールト プロセス ID: 0x3930
+              アプリケーションのフォールトの開始時刻: 0x1DD8FE75CC5E819
+              Faulting アプリケーション パス:  C:\Windows\system32\backgroundTaskHost.exe
+              Faulting モジュール パス:  C:\Windows\System32\biwinrt.dll
+              Report Id: 0d918c44-47e2-4623-8860-c75ecdf733c8
+              Faulting パッケージの完全名: Microsoft.SurfaceHub_76.11112.133.0_x64__8wekyb3d8bbwe
+              Faulting パッケージ相対アプリケーション ID: App
+
+TimeCreated : 2026/12/20 3:34:05
+Message     : 障害が発生しているアプリケーション名: OpenToonz.exe、バージョン: 0.0.0.0、タイム スタンプ: 0x6b0633ee
+              障害が発生したモジュール名: ucrtbase.dll、 バージョン: 10.0.26100.10248、タイム スタンプ: 0xc516c2e3
+              例外コード: 0xc0000409
+              フォールト オフセット: 0x00000000000a527e
+              フォールト プロセス ID: 0x75D8
+              アプリケーションのフォールトの開始時刻: 0x1DD8FE78582078F
+              Faulting アプリケーション パス:  C:\Program Files\OpenToonz\OpenToonz.exe
+              Faulting モジュール パス:  C:\Windows\System32\ucrtbase.dll
+              Report Id: 8b9e392f-74d3-412f-85c3-3468098fb34d
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/20 3:33:58
+Message     : 障害が発生しているアプリケーション名: OpenToonz.exe、バージョン: 0.0.0.0、タイム スタンプ: 0x6b0633ee
+              障害が発生したモジュール名: ucrtbase.dll、 バージョン: 10.0.26100.10248、タイム スタンプ: 0xc516c2e3
+              例外コード: 0xc0000409
+              フォールト オフセット: 0x00000000000a527e
+              フォールト プロセス ID: 0x88C4
+              アプリケーションのフォールトの開始時刻: 0x1DD8FE78125BE36
+              Faulting アプリケーション パス:  C:\Program Files\OpenToonz\OpenToonz.exe
+              Faulting モジュール パス:  C:\Windows\System32\ucrtbase.dll
+              Report Id: 481fb8d6-6e15-450d-bc7d-2c1f308b7c99
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/20 3:33:38
+Message     : 障害が発生しているアプリケーション名: OpenToonz.exe、バージョン: 0.0.0.0、タイム スタンプ: 0x6b0633ee
+              障害が発生したモジュール名: ucrtbase.dll、 バージョン: 10.0.26100.10248、タイム スタンプ: 0xc516c2e3
+              例外コード: 0xc0000409
+              フォールト オフセット: 0x00000000000a527e
+              フォールト プロセス ID: 0x2674
+              アプリケーションのフォールトの開始時刻: 0x1DD8FE7743ECBD3
+              Faulting アプリケーション パス:  C:\Program Files\OpenToonz\OpenToonz.exe
+              Faulting モジュール パス:  C:\Windows\System32\ucrtbase.dll
+              Report Id: 5114b31c-b799-4422-a9ac-d329ef7e6bbb
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/11/27 1:49:26
+Message     : 障害が発生しているアプリケーション名: backgroundTaskHost.exe、バージョン: 10.0.26100.9549、タイム スタンプ: 0xfd690d08
+              障害が発生したモジュール名: biwinrt.dll、 バージョン: 10.0.26100.9818、タイム スタンプ: 0x5cce8530
+              例外コード: 0xc000027b
+              フォールト オフセット: 0x0000000000012723
+              フォールト プロセス ID: 0x1144
+              アプリケーションのフォールトの開始時刻: 0x1DD7DB35777CAB0
+              Faulting アプリケーション パス:  C:\Windows\system32\backgroundTaskHost.exe
+              Faulting モジュール パス:  C:\Windows\System32\biwinrt.dll
+              Report Id: f09a62e2-d4c7-46e4-a808-d1e53d4d1163
+              Faulting パッケージの完全名: Microsoft.SurfaceHub_76.11112.112.0_x64__8wekyb3d8bbwe
+              Faulting パッケージ相対アプリケーション ID: App
+
+
+

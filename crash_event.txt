@@ -1,0 +1,43 @@
+﻿
+
+TimeCreated : 2026/12/31 17:20:55
+Message     : 障害が発生しているアプリケーション名: OpenToonz.exe、バージョン: 0.0.0.0、タイム スタンプ: 0x6b0633ee
+              障害が発生したモジュール名: Qt5Core.dll、 バージョン: 5.15.2.0、タイム スタンプ: 0x605c8071
+              例外コード: 0xc0000005
+              フォールト オフセット: 0x00000000001d6e8b
+              フォールト プロセス ID: 0x93F8
+              アプリケーションのフォールトの開始時刻: 0x1DD98FFACA99ABE
+              Faulting アプリケーション パス:  C:\Program Files\OpenToonz\OpenToonz.exe
+              Faulting モジュール パス:  C:\Program Files\OpenToonz\Qt5Core.dll
+              Report Id: f861793b-8de1-4c6c-904c-55098f97d839
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/31 14:46:47
+Message     : 障害が発生しているアプリケーション名: OpenToonz.exe、バージョン: 0.0.0.0、タイム スタンプ: 0x6b0633ee
+              障害が発生したモジュール名: Qt5Core.dll、 バージョン: 5.15.2.0、タイム スタンプ: 0x605c8071
+              例外コード: 0xc0000005
+              フォールト オフセット: 0x00000000001d6e8b
+              フォールト プロセス ID: 0xAAE8
+              アプリケーションのフォールトの開始時刻: 0x1DD98EA3C676083
+              Faulting アプリケーション パス:  C:\Program Files\OpenToonz\OpenToonz.exe
+              Faulting モジュール パス:  C:\Program Files\OpenToonz\Qt5Core.dll
+              Report Id: 5cbbf09a-79c6-4d77-b227-fa18235c2704
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+TimeCreated : 2026/12/31 11:18:22
+Message     : 障害が発生しているアプリケーション名: mscorsvw.exe、バージョン: 4.8.10002.0、タイム スタンプ: 0x6a6c0288
+              障害が発生したモジュール名: clr.dll、 バージョン: 4.8.10011.0、タイム スタンプ: 0x6b11cea2
+              例外コード: 0xc0000005
+              フォールト オフセット: 0x000000000005bbcc
+              フォールト プロセス ID: 0x7A2C
+              アプリケーションのフォールトの開始時刻: 0x1DD98CD35713D3A
+              Faulting アプリケーション パス:  C:\Windows\Microsoft.NET\Framework64\v4.0.30319\mscorsvw.exe
+              Faulting モジュール パス:  C:\Windows\Microsoft.NET\Framework64\v4.0.30319\clr.dll
+              Report Id: 4fe8dc3c-8fb1-44a0-907e-10885162a20c
+              Faulting パッケージの完全名: 
+              Faulting パッケージ相対アプリケーション ID: 
+
+
+

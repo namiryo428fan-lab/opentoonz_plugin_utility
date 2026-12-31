@@ -85,10 +85,32 @@ std::vector<std::vector<toonz_param_desc_t>> build_params(
     desc.base.label = fx->param_prototype(i)->name;
     desc.key = fx->param_prototype(i)->name;
     desc.note = "";
-    desc.traits_tag = TOONZ_PARAM_TYPE_DOUBLE;
-    desc.traits.d.def = fx->param_prototype(i)->defvalue;
-    desc.traits.d.min = fx->param_prototype(i)->minvalue;
-    desc.traits.d.max = fx->param_prototype(i)->maxvalue;
+    if (fx->param_prototype(i)->type == TOONZ_PARAM_TYPE_ENUM) {
+      desc.traits_tag = TOONZ_PARAM_TYPE_ENUM;
+      desc.traits.e.def = static_cast<int>(
+          std::lround(fx->param_prototype(i)->defvalue));
+      int n = 0;
+      if (fx->param_prototype(i)->enum_items) {
+        while (fx->param_prototype(i)->enum_items[n]) ++n;
+      }
+      desc.traits.e.enums = n;
+      desc.traits.e.array = const_cast<char const**>(
+          fx->param_prototype(i)->enum_items);
+    } else if (fx->param_prototype(i)->type ==
+               TOONZ_PARAM_TYPE_INT) {
+      desc.traits_tag = TOONZ_PARAM_TYPE_INT;
+      desc.traits.i.def =
+          static_cast<int>(std::lround(fx->param_prototype(i)->defvalue));
+      desc.traits.i.min =
+          static_cast<int>(std::lround(fx->param_prototype(i)->minvalue));
+      desc.traits.i.max =
+          static_cast<int>(std::lround(fx->param_prototype(i)->maxvalue));
+    } else {
+      desc.traits_tag = TOONZ_PARAM_TYPE_DOUBLE;
+      desc.traits.d.def = fx->param_prototype(i)->defvalue;
+      desc.traits.d.min = fx->param_prototype(i)->minvalue;
+      desc.traits.d.max = fx->param_prototype(i)->maxvalue;
+    }
     params[k].push_back(desc);
   }
   return params;
@@ -416,7 +438,14 @@ void do_compute(toonz_node_handle_t node, const toonz_rendering_setting_t* rs,
     }
 
     int size_in_elements = 1;
-    paramif->get_value(param, frame, &size_in_elements, &params[i]);
+    if (fx->param_prototype(i)->type == TOONZ_PARAM_TYPE_INT ||
+        fx->param_prototype(i)->type == TOONZ_PARAM_TYPE_ENUM) {
+      int value = 0;
+      paramif->get_value(param, frame, &size_in_elements, &value);
+      params[i] = value;
+    } else {
+      paramif->get_value(param, frame, &size_in_elements, &params[i]);
+    }
   }
 
   int const argc = fx->port_count();
@@ -599,7 +628,14 @@ int do_get_bbox(toonz_node_handle_t node, const toonz_rendering_setting_t* rs,
     }
 
     int size_in_elements = 1;
-    paramif->get_value(param, frame, &size_in_elements, &params[i]);
+    if (fx->param_prototype(i)->type == TOONZ_PARAM_TYPE_INT ||
+        fx->param_prototype(i)->type == TOONZ_PARAM_TYPE_ENUM) {
+      int value = 0;
+      paramif->get_value(param, frame, &size_in_elements, &value);
+      params[i] = value;
+    } else {
+      paramif->get_value(param, frame, &size_in_elements, &params[i]);
+    }
   }
 
   bbox->x0 = +std::numeric_limits<double>::infinity();

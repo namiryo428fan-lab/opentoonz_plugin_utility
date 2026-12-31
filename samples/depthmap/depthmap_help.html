@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>OpenCV_DepthMap プラグイン 使用方法</title>
+<style>
+  body { font-family: "Yu Gothic UI", "Meiryo UI", Meiryo, sans-serif;
+         margin: 2em auto; max-width: 52em; padding: 0 1em;
+         line-height: 1.7; color: #222; }
+  h1 { font-size: 1.5em; border-bottom: 3px solid #4a7ebb; padding-bottom: .3em; }
+  h2 { font-size: 1.2em; border-left: 6px solid #4a7ebb; padding-left: .5em; margin-top: 1.8em; }
+  h3 { font-size: 1.05em; margin-top: 1.3em; }
+  table { border-collapse: collapse; margin: .6em 0; }
+  th, td { border: 1px solid #bbb; padding: .35em .7em; text-align: left; vertical-align: top; }
+  th { background: #eaf1f8; white-space: nowrap; }
+  code { background: #f0f0f0; padding: .1em .35em; border-radius: 3px; font-size: .92em; }
+  .note { background: #fff8e1; border: 1px solid #e0c96a; padding: .6em 1em; margin: .8em 0; }
+  .files { background: #f6f6f6; border: 1px solid #ccc; padding: .6em 1em; font-family: Consolas, monospace; font-size: .92em; white-space: pre-wrap; }
+  ul, ol { margin: .4em 0 .8em; }
+</style>
+</head>
+<body>
+
+<h1>OpenCV_DepthMap プラグイン 使用方法</h1>
+
+<p>本プラグインは、OpenToonz の FX Schematic 上で<strong>深度マップ</strong>（奥行きを白黒の濃淡で表した画像）を生成するエフェクトです。
+生成した深度マップを <strong>Bokeh Advanced Iwa Fx</strong> の Depth ポートに接続することで、カメラのレンズボケのような被写界深度表現が得られます。</p>
+
+<ul>
+  <li>深度の約束：<strong>明るい（白い）ほど遠く、暗い（黒い）ほど手前</strong>です。Bokeh Advanced Iwa Fx の仕様と一致しています。</li>
+  <li>出力はグレースケールの画像です（RGB 各チャンネルに同じ深度値、アルファは入力の最大値）。</li>
+</ul>
+
+<h2>1. 必要なファイルと配置</h2>
+
+<p>次のファイルが、OpenToonz の stuff フォルダ内の <code>plugins</code> フォルダにそろっている必要があります。</p>
+
+<div class="files">Dev_OpenCV_DepthMap.plugin   （本プラグイン本体）
+depthmap_runner.exe          （AI 推論用の別プロセスプログラム）
+depthmap_help.html           （このヘルプ）
+depth_anything_v2_small.onnx （AI モデル）
+onnxruntime.dll              （AI 推論ランタイム）
+onnxruntime_providers_shared.dll</div>
+
+<p>また、本プラグインが使う OpenCV の DLL が OpenToonz 本体の隣に必要です。</p>
+
+<div class="files">C:\Program Files\OpenToonz\opencv_world4100.dll</div>
+
+<div class="note">
+<strong>OpenToonz を更新したとき：</strong> plugins フォルダ内のファイルは更新の影響を受けません。
+一方 <code>opencv_world4100.dll</code> は本体フォルダ内にあるため、更新で消える場合があります。
+FX 一覧にプラグインが表示されなくなったら、まずこの DLL が残っているか確認し、消えていれば
+<code>C:\opencv-4.10.0\build\x64\vc16\bin\</code> からコピーし直してください（管理者権限の確認が表示されます）。
+</div>
+
+<h2>2. 入力ポート</h2>
+
+<table>
+  <tr><th>ポート</th><th>説明</th></tr>
+  <tr><td>Source1 ～ Source5</td>
+      <td>深度を求めたい画像（レイヤー）を接続します。<strong>手前にあるものから順に</strong> Source1、Source2、… と接続してください。</td></tr>
+</table>
+
+<p>入力が 1 つも接続されていない場合は何も出力されません。</p>
+
+<h2>3. モード（mode）</h2>
+
+<p>深度の作り方をプルダウンで選択します。</p>
+
+<table>
+  <tr><th>モード</th><th>動作</th></tr>
+  <tr><td>Auto</td><td>入力が 2 つ以上なら Layers、1 つなら Single として動作します（初期設定）。</td></tr>
+  <tr><td>Layers</td><td>接続したレイヤーごとに決まった深度を割り当て、アルファ（不透明度）で合成します。Book や背景など、素材が分かれている場合に使います。</td></tr>
+  <tr><td>Single</td><td>1 枚の画像に対して、画面の上下グラデーションを基本に深度を作ります。写真や一枚絵の背景向けです。</td></tr>
+  <tr><td>AI</td><td>AI（Depth Anything V2）が画像の内容から奥行きを推定します。詳細は「6. AI モードについて」をご覧ください。</td></tr>
+</table>
+
+<h2>4. パラメーター</h2>
+
+<h3>Layers グループ（Layers モード用）</h3>
+<table>
+  <tr><th>名前</th><th>範囲</th><th>初期値</th><th>説明</th></tr>
+  <tr><td>depth1</td><td>0.0 ～ 1.0</td><td>0.0</td><td>Source1 の深度です。0 が最も手前です。</td></tr>
+  <tr><td>depth2</td><td>0.0 ～ 1.0</td><td>0.25</td><td>Source2 の深度です。</td></tr>
+  <tr><td>depth3</td><td>0.0 ～ 1.0</td><td>0.5</td><td>Source3 の深度です。</td></tr>
+  <tr><td>depth4</td><td>0.0 ～ 1.0</td><td>0.75</td><td>Source4 の深度です。</td></tr>
+  <tr><td>depth5</td><td>0.0 ～ 1.0</td><td>1.0</td><td>Source5 の深度です。1.0 が最も遠くです。</td></tr>
+</table>
+<p>レイヤーが覆っていない部分には、Single Image グループのグラデーションが下地として使われます。</p>
+
+<h3>Single Image グループ（Single モード用）</h3>
+<table>
+  <tr><th>名前</th><th>範囲</th><th>初期値</th><th>説明</th></tr>
+  <tr><td>grad_top</td><td>0.0 ～ 1.0</td><td>1.0</td><td>画面の上端の深度です。</td></tr>
+  <tr><td>grad_bottom</td><td>0.0 ～ 1.0</td><td>0.0</td><td>画面の下端の深度です。初期値では「上が遠く、下が手前」という自然な奥行きになります。</td></tr>
+  <tr><td>grad_curve</td><td>0.25 ～ 4.0</td><td>1.0</td><td>グラデーションのカーブです。1.0 で直線、大きくすると中間の深度が手前寄りに分布します。</td></tr>
+  <tr><td>lum_weight</td><td>0.0 ～ 1.0</td><td>0.0</td><td>画像の明るさの影響度です。大きくすると、明るい部分ほど遠くに寄ります。0 で無効です。</td></tr>
+</table>
+
+<h3>Output グループ（共通）</h3>
+<table>
+  <tr><th>名前</th><th>範囲</th><th>初期値</th><th>説明</th></tr>
+  <tr><td>mode</td><td>Auto / Layers / Single / AI</td><td>Auto</td><td>深度の作り方です（「3. モード」参照）。</td></tr>
+  <tr><td>smooth</td><td>0 ～ 50（px）</td><td>0</td><td>深度マップ全体をぼかして滑らかにします。深度の段差が気になる場合に少し上げます。</td></tr>
+  <tr><td>invert</td><td>0 / 1</td><td>0</td><td>1 にすると深度の白黒を反転します。</td></tr>
+</table>
+
+<h3>AI グループ</h3>
+<table>
+  <tr><th>名前</th><th>範囲</th><th>初期値</th><th>説明</th></tr>
+  <tr><td>ai_size</td><td>238 ～ 1036</td><td>518</td><td>AI 推論時の入力サイズ（短辺のピクセル数）です。大きいほど精細になりますが、処理時間も増えます。ボケ用途では 518 前後が目安です。</td></tr>
+</table>
+
+<h2>5. 基本的な使い方（Bokeh Advanced Iwa Fx と組み合わせる）</h2>
+
+<ol>
+  <li>FX Schematic に、ボカしたい画像（背景や写真）のレベル、本プラグイン、Bokeh Advanced Iwa Fx を配置します。</li>
+  <li>画像レベルを本プラグインの <strong>Source1</strong> に接続します。</li>
+  <li>本プラグインの <strong>mode を AI</strong> にします（素材が分かれている場合は Layers でも構いません）。</li>
+  <li>画像レベルを Bokeh Advanced Iwa Fx の <strong>Source 1</strong> に、本プラグインの出力を <strong>Depth 1</strong> に接続します。</li>
+  <li>Bokeh Advanced Iwa Fx の <strong>Iris</strong> ポートに、絞りの形を描いた画像（白い円など）を接続します。<strong>Iris が未接続だと効果が計算されません。</strong></li>
+  <li>Bokeh Advanced Iwa Fx の Source 1 の設定で、<strong>Depth Image = 1</strong>、<strong>Depth Range = 0.0 ～ 1.0</strong> にします。</li>
+  <li><strong>On-Focus Distance</strong> でピント位置を決め、<strong>Bokeh Amount</strong> でボケの強さを調整します。</li>
+</ol>
+
+<h3>ボケ玉（実写レンズのような光の玉）を目立たせる設定例</h3>
+<ul>
+  <li>Iris 画像：白い円（または八角形）。縁はくっきりさせます（ぼかしは 1～2 px 程度）。縦長の楕円にするとアナモルフィックレンズ風のボケ玉になります。</li>
+  <li>Bokeh Amount：200 前後（1920 幅のシーンの場合）</li>
+  <li>Master Hardness：0.3 前後（小さいほどハイライトの玉が浮かび上がります）</li>
+  <li>On-Focus Distance：ピントを合わせたい被写体の深度（深度マップ上でその被写体の明るさに合わせます）</li>
+  <li>背景レイヤーの Bokeh Adjustment：1.5 前後</li>
+  <li>本プラグインの smooth：8 前後</li>
+</ul>
+<p>ボケ玉は「ピントの外れた明るい点光源」が化けたものです。街灯やイルミネーションなど、点光源のある絵で特に効果が出ます。</p>
+
+<h2>6. AI モードについて</h2>
+
+<ul>
+  <li>推論は <strong>別プロセス（depthmap_runner.exe）</strong> で実行されます。推論側で問題が起きても OpenToonz 本体が固まることはありません（最長 120 秒で打ち切り、その場合は Single モード相当のグラデーションに自動で切り替わります）。</li>
+  <li>処理時間の目安：初回はモデルの読み込み込みで数秒、以降は 1 フレームあたり 1 ～ 2 秒程度です（ai_size 518 の場合）。</li>
+  <li>同じ画像に対する推論結果はキャッシュされ、再計算されません。パラメーター変更などでプレビューが更新されても高速です。</li>
+  <li>推論は<strong>完全にこの PC の中だけで</strong>行われます。外部への送信は一切ありません（推論ランタイムのテレメトリも無効化しています）。</li>
+  <li>使用モデル：Depth Anything V2 Small（Apache License 2.0）。推論ランタイム：ONNX Runtime。</li>
+</ul>
+
+<h2>7. 動画で使う場合の注意</h2>
+
+<ul>
+  <li>AI モードは静止画用のモデルをフレームごとに適用する方式のため、深度の細部がフレーム間で微妙に揺れる（チラつく）ことがあります。これは現行方式の特性です。</li>
+  <li>チラつきを抑えるには、本プラグインの <strong>smooth</strong> を少し上げる、Bokeh Amount を控えめにする、といった調整が有効です。</li>
+  <li>Layers モードは決まった値を割り当てるだけですので、フレーム間で揺れることはありません。</li>
+</ul>
+
+<h2>8. トラブルシューティング</h2>
+
+<table>
+  <tr><th>症状</th><th>確認すること</th></tr>
+  <tr><td>FX 一覧にプラグインが出てこない</td>
+      <td><code>C:\Program Files\OpenToonz\opencv_world4100.dll</code> があるか確認してください（「1.」の注意参照）。OpenToonz を再起動してください。</td></tr>
+  <tr><td>AI モードなのに単なるグラデーションになる</td>
+      <td>AI の読み込みに失敗すると自動でグラデーションに切り替わります。plugins フォルダに <code>depthmap_runner.exe</code>、<code>depth_anything_v2_small.onnx</code>、<code>onnxruntime.dll</code> があるか確認してください。</td></tr>
+  <tr><td>深度が思ったのと逆になっている</td>
+      <td>invert を 1 にしてください。</td></tr>
+  <tr><td>ボケがまったくかからない</td>
+      <td>Bokeh Advanced Iwa Fx の Iris ポートに画像が接続されているか、Depth Image の番号が合っているか確認してください。</td></tr>
+  <tr><td>動作が重い</td>
+      <td>ai_size を下げる（例：266）と推論が速くなります。Bokeh 系 Fx 自体もメモリを多く使います。</td></tr>
+</table>
+
+<h2>9. 診断ログについて</h2>
+
+<p>plugins フォルダに <code>depthmap_log.txt</code> という診断用ログが自動で記録されます。通常は気にする必要はありません。不具合の調査時に使用します。</p>
+
+</body>
+</html>
