@@ -34,7 +34,7 @@
 
 <h2>1. 必要なファイルと配置</h2>
 
-<p>次のファイルが、OpenToonz の stuff フォルダ内の <code>plugins</code> フォルダにそろっている必要があります。</p>
+<p>次のファイルが、OpenToonz の stuff フォルダ内の <code>plugins\DepthMap_movie</code> フォルダにそろっている必要があります。</p>
 
 <div class="files">Dev_DepthMap_movie.plugin    （本プラグイン本体）
 depthmap_movie_runner.exe    （AI 推論用の別プロセスプログラム）
@@ -55,7 +55,7 @@ FX 一覧にプラグインが表示されなくなったら、まずこの DLL 
 <code>C:\opencv-4.10.0\build\x64\vc16\bin\</code> からコピーし直してください（管理者権限の確認が表示されます）。
 </div>
 
-<p>推論の過程で、plugins フォルダに <code>depthmap_movie_state.bin</code>（後述の「履歴」ファイル、約 226 MB）が自動で作られます。削除しても問題ありません（履歴が初期化されます）。</p>
+<p>推論の過程で、DepthMap_movie フォルダに <code>depthmap_movie_state.bin</code>（後述の「履歴」ファイル、約 226 MB）が自動で作られます。削除しても問題ありません（履歴が初期化されます）。</p>
 
 <h2>2. 入力ポート</h2>
 
@@ -145,7 +145,7 @@ FX 一覧にプラグインが表示されなくなったら、まずこの DLL 
   <tr><td>FX 一覧にプラグインが出てこない</td>
       <td><code>C:\Program Files\OpenToonz\opencv_world4100.dll</code> があるか確認してください（「1.」の注意参照）。OpenToonz を再起動してください。</td></tr>
   <tr><td>単なるグラデーションになってしまう</td>
-      <td>AI の読み込みに失敗すると自動でグラデーションに切り替わります。plugins フォルダに <code>depthmap_movie_runner.exe</code>、<code>vda_encoder.onnx</code>、<code>vda_head.onnx</code>、<code>onnxruntime.dll</code> があるか確認してください。</td></tr>
+      <td>AI の読み込みに失敗すると自動でグラデーションに切り替わります。DepthMap_movie フォルダに <code>depthmap_movie_runner.exe</code>、<code>vda_encoder.onnx</code>、<code>vda_head.onnx</code>、<code>onnxruntime.dll</code> があるか確認してください。</td></tr>
   <tr><td>深度が思ったのと逆になっている</td>
       <td>invert を 1 にしてください。</td></tr>
   <tr><td>シークした後に深度が安定しない</td>
@@ -158,7 +158,7 @@ FX 一覧にプラグインが表示されなくなったら、まずこの DLL 
 
 <h2>9. 診断ログについて</h2>
 
-<p>plugins フォルダに <code>depthmap_movie_log.txt</code> という診断用ログが自動で記録されます。通常は気にする必要はありません。不具合の調査時に使用します。</p>
+<p>DepthMap_movie フォルダ（プラグインと同じ場所）に <code>depthmap_movie_log.txt</code> という診断用ログが自動で記録されます。通常は気にする必要はありません。不具合の調査時に使用します。</p>
 
 </body>
 </html>

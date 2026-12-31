@@ -34,7 +34,7 @@
 
 <h2>1. 必要なファイルと配置</h2>
 
-<p>次のファイルが、OpenToonz の stuff フォルダ内の <code>plugins</code> フォルダにそろっている必要があります。</p>
+<p>次のファイルが、OpenToonz の stuff フォルダ内の <code>plugins\DepthMap_image</code> フォルダにそろっている必要があります。</p>
 
 <div class="files">Dev_DepthMap_image.plugin    （本プラグイン本体）
 depthmap_runner.exe          （AI 推論用の別プロセスプログラム）
@@ -172,7 +172,7 @@ FX 一覧にプラグインが表示されなくなったら、まずこの DLL 
   <tr><td>FX 一覧にプラグインが出てこない</td>
       <td><code>C:\Program Files\OpenToonz\opencv_world4100.dll</code> があるか確認してください（「1.」の注意参照）。OpenToonz を再起動してください。</td></tr>
   <tr><td>AI モードなのに単なるグラデーションになる</td>
-      <td>AI の読み込みに失敗すると自動でグラデーションに切り替わります。plugins フォルダに <code>depthmap_runner.exe</code>、<code>depth_anything_v2_small.onnx</code>、<code>onnxruntime.dll</code> があるか確認してください。</td></tr>
+      <td>AI の読み込みに失敗すると自動でグラデーションに切り替わります。DepthMap_image フォルダに <code>depthmap_runner.exe</code>、<code>depth_anything_v2_small.onnx</code>、<code>onnxruntime.dll</code> があるか確認してください。</td></tr>
   <tr><td>深度が思ったのと逆になっている</td>
       <td>invert を 1 にしてください。</td></tr>
   <tr><td>ボケがまったくかからない</td>
@@ -185,7 +185,7 @@ FX 一覧にプラグインが表示されなくなったら、まずこの DLL 
 
 <h2>9. 診断ログについて</h2>
 
-<p>plugins フォルダに <code>depthmap_image_log.txt</code> という診断用ログが自動で記録されます。通常は気にする必要はありません。不具合の調査時に使用します。</p>
+<p>DepthMap_image フォルダ（プラグインと同じ場所）に <code>depthmap_image_log.txt</code> という診断用ログが自動で記録されます。通常は気にする必要はありません。不具合の調査時に使用します。</p>
 
 </body>
 </html>
