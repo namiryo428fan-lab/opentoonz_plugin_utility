@@ -136,10 +136,10 @@ std::uint16_t float_to_half(float v) {
 int wmain(int argc, wchar_t** argv) {
   using namespace std::chrono;
   auto const t_all = steady_clock::now();
-  if (argc != 6) {
+  if (argc != 6 && argc != 7) {
     std::fprintf(stderr,
                  "usage: depthmap_movie_runner in.bgra w h "
-                 "use_history out.f32\n");
+                 "use_history out.f32 [lock_scale]\n");
     return 2;
   }
   wchar_t const* in_path = argv[1];
@@ -147,6 +147,7 @@ int wmain(int argc, wchar_t** argv) {
   int const h = _wtoi(argv[3]);
   int const use_history = _wtoi(argv[4]);
   wchar_t const* out_path = argv[5];
+  int const lock_scale = (argc == 7) ? _wtoi(argv[6]) : 0;
   if (w <= 0 || h <= 0) return 2;
 
   // ---- read input ----
@@ -353,6 +354,12 @@ int wmain(int argc, wchar_t** argv) {
   int stored = 0;   // frames in history (before this one)
   int head_idx = 0; // oldest slot when the ring is full
   bool state_ok = false;
+  // Scale anchors, persisted in the state header (v2, offsets
+  // 2320..2343, right after the scene-cut thumbnail).
+  double anchor_smin = 0.0, anchor_smax = 0.0;  // smoothed range
+  int anchors_init = 0;
+  double anchor_lmin = 0.0, anchor_lmax = 0.0;  // locked range
+  int anchors_locked = 0;
   {
     _fseeki64(sf, 0, SEEK_END);
     long long const fsize = _ftelli64(sf);
@@ -369,11 +376,25 @@ int wmain(int argc, wchar_t** argv) {
       long long const need =
           kHeaderBytes + static_cast<long long>(cnt) *
                              static_cast<long long>(kSlotBytes);
-      if (ver == 1 && cnt >= 0 && cnt <= kWindow && hed >= 0 &&
+      if (ver == 2 && cnt >= 0 && cnt <= kWindow && hed >= 0 &&
           hed < kWindow && fsize >= need) {
         state_ok = true;
         stored = cnt;
         head_idx = hed;
+        float fsmin = 0, fsmax = 0, flmin = 0, flmax = 0;
+        std::memcpy(&fsmin, hdr.data() + 2320, 4);
+        std::memcpy(&fsmax, hdr.data() + 2324, 4);
+        std::memcpy(&anchors_init, hdr.data() + 2328, 4);
+        std::memcpy(&flmin, hdr.data() + 2332, 4);
+        std::memcpy(&flmax, hdr.data() + 2336, 4);
+        std::memcpy(&anchors_locked, hdr.data() + 2340, 4);
+        anchor_smin = fsmin;
+        anchor_smax = fsmax;
+        anchor_lmin = flmin;
+        anchor_lmax = flmax;
+        if (anchors_init != 0 && anchors_init != 1) anchors_init = 0;
+        if (anchors_locked != 0 && anchors_locked != 1)
+          anchors_locked = 0;
         if (use_history && stored > 0) {
           // scene-cut check against the previous frame
           double diff = 0.0;
@@ -385,6 +406,8 @@ int wmain(int argc, wchar_t** argv) {
             std::printf("state: scene cut (diff %.3f), reset\n", diff);
             stored = 0;
             head_idx = 0;
+            anchors_init = 0;
+            anchors_locked = 0;
           }
         }
       }
@@ -392,6 +415,8 @@ int wmain(int argc, wchar_t** argv) {
     if (!use_history) {
       stored = 0;
       head_idx = 0;
+      anchors_init = 0;
+      anchors_locked = 0;
     }
   }
 
@@ -421,11 +446,21 @@ int wmain(int argc, wchar_t** argv) {
   {
     std::vector<unsigned char> hdr(kHeaderBytes, 0);
     std::memcpy(hdr.data(), "VDA1", 4);
-    int const ver = 1;
+    int const ver = 2;
     std::memcpy(hdr.data() + 4, &ver, 4);
     std::memcpy(hdr.data() + 8, &count, 4);
     std::memcpy(hdr.data() + 12, &new_head, 4);
     std::memcpy(hdr.data() + 16, thumb.data(), kThumbBytes);
+    float const fsmin0 = static_cast<float>(anchor_smin);
+    float const fsmax0 = static_cast<float>(anchor_smax);
+    float const flmin0 = static_cast<float>(anchor_lmin);
+    float const flmax0 = static_cast<float>(anchor_lmax);
+    std::memcpy(hdr.data() + 2320, &fsmin0, 4);
+    std::memcpy(hdr.data() + 2324, &fsmax0, 4);
+    std::memcpy(hdr.data() + 2328, &anchors_init, 4);
+    std::memcpy(hdr.data() + 2332, &flmin0, 4);
+    std::memcpy(hdr.data() + 2336, &flmax0, 4);
+    std::memcpy(hdr.data() + 2340, &anchors_locked, 4);
     _fseeki64(sf, 0, SEEK_SET);
     std::fwrite(hdr.data(), 1, kHeaderBytes, sf);
     std::fflush(sf);
@@ -524,11 +559,70 @@ int wmain(int argc, wchar_t** argv) {
   }
   api->ReleaseMemoryInfo(mem);
 
-  // ---- newest frame's depth, normalized by the window range ----
-  double mn = depth_all[0], mx = depth_all[0];
+  // ---- newest frame's depth; the scale comes from anchors ----
+  // The model only defines depth relative to the current window,
+  // so normalizing by each window's own range makes the whole
+  // scale jump in one frame when the window's balance tips (seen
+  // in practice: every character's level stepping at once). The
+  // anchors prevent that: by default the window range is smoothed
+  // over time (EMA, ~20-frame time constant); with lock_scale the
+  // range of the first frame after a history reset is kept for
+  // the whole sequence.
+  double wmn = depth_all[0], wmx = depth_all[0];
   for (float v : depth_all) {
-    mn = std::min(mn, static_cast<double>(v));
-    mx = std::max(mx, static_cast<double>(v));
+    wmn = std::min(wmn, static_cast<double>(v));
+    wmx = std::max(wmx, static_cast<double>(v));
+  }
+  double umn = wmn, umx = wmx;
+  char const* anchor_src = "window";
+  if (lock_scale && anchors_locked) {
+    umn = anchor_lmin;
+    umx = anchor_lmax;
+    anchor_src = "locked";
+  } else if (lock_scale) {
+    anchor_lmin = wmn;
+    anchor_lmax = wmx;
+    anchors_locked = 1;
+    anchor_src = "lock-new";
+  } else if (!anchors_init) {
+    anchor_smin = wmn;
+    anchor_smax = wmx;
+    anchors_init = 1;
+    anchor_src = "init";
+  } else {
+    double const alpha = 0.05;
+    anchor_smin += (wmn - anchor_smin) * alpha;
+    anchor_smax += (wmx - anchor_smax) * alpha;
+    umn = anchor_smin;
+    umx = anchor_smax;
+    anchor_src = "smooth";
+  }
+  std::printf("anchors: %s [%.4f, %.4f] (window [%.4f, %.4f])\n",
+              anchor_src, umn, umx, wmn, wmx);
+  {  // persist the anchors for the next frame
+    FILE* hf = _wfopen(state_path.c_str(), L"rb+");
+    if (hf) {
+      std::vector<unsigned char> hdr(kHeaderBytes, 0);
+      std::memcpy(hdr.data(), "VDA1", 4);
+      int const ver = 2;
+      std::memcpy(hdr.data() + 4, &ver, 4);
+      std::memcpy(hdr.data() + 8, &count, 4);
+      std::memcpy(hdr.data() + 12, &new_head, 4);
+      std::memcpy(hdr.data() + 16, thumb.data(), kThumbBytes);
+      float const fsmin = static_cast<float>(anchor_smin);
+      float const fsmax = static_cast<float>(anchor_smax);
+      float const flmin = static_cast<float>(anchor_lmin);
+      float const flmax = static_cast<float>(anchor_lmax);
+      std::memcpy(hdr.data() + 2320, &fsmin, 4);
+      std::memcpy(hdr.data() + 2324, &fsmax, 4);
+      std::memcpy(hdr.data() + 2328, &anchors_init, 4);
+      std::memcpy(hdr.data() + 2332, &flmin, 4);
+      std::memcpy(hdr.data() + 2336, &flmax, 4);
+      std::memcpy(hdr.data() + 2340, &anchors_locked, 4);
+      _fseeki64(hf, 0, SEEK_SET);
+      std::fwrite(hdr.data(), 1, kHeaderBytes, hf);
+      std::fclose(hf);
+    }
   }
   std::size_t const slice =
       static_cast<std::size_t>(kWindow - 1) * kModelH * kModelW;
@@ -538,8 +632,11 @@ int wmain(int argc, wchar_t** argv) {
     for (int x = 0; x < kModelW; ++x) {
       double const v =
           depth_all[slice + static_cast<std::size_t>(my) * kModelW + x];
+      double fv = (umx > umn) ? (umx - v) / (umx - umn) : 0.5;
+      if (fv < 0.0) fv = 0.0;
+      if (fv > 1.0) fv = 1.0;
       field[static_cast<std::size_t>(ty) * kModelW + x] =
-          (mx > mn) ? static_cast<float>((mx - v) / (mx - mn)) : 0.5f;
+          static_cast<float>(fv);
     }
   }
 

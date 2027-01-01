@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>MistHalation プラグイン 使用方法</title>
+<style>
+  body { font-family: "Yu Gothic UI", "Meiryo UI", Meiryo, sans-serif;
+         margin: 2em auto; max-width: 52em; padding: 0 1em;
+         line-height: 1.7; color: #222; }
+  h1 { font-size: 1.5em; border-bottom: 3px solid #4a7ebb; padding-bottom: .3em; }
+  h2 { font-size: 1.2em; border-left: 6px solid #4a7ebb; padding-left: .5em; margin-top: 1.8em; }
+  table { border-collapse: collapse; margin: .6em 0; }
+  th, td { border: 1px solid #bbb; padding: .35em .7em; text-align: left; vertical-align: top; }
+  th { background: #eaf1f8; white-space: nowrap; }
+  code { background: #f0f0f0; padding: .1em .35em; border-radius: 3px; font-size: .92em; }
+  .note { background: #fff8e1; border: 1px solid #e0c96a; padding: .6em 1em; margin: .8em 0; }
+  .files { background: #f6f6f6; border: 1px solid #ccc; padding: .6em 1em; font-family: Consolas, monospace; font-size: .92em; white-space: pre-wrap; }
+  ul, ol { margin: .4em 0 .8em; }
+</style>
+</head>
+<body>
+
+<h1>MistHalation プラグイン 使用方法</h1>
+
+<p>本プラグインは、レンズ前の拡散フィルター（Pro-Mist 系）の質感である<strong>ディフュージョン</strong>と、
+フィルム特有の<strong>ハレーション</strong>（強い光の周囲に赤橙色の輪がにじむ現象）を、
+1 つの FX ノードで再現する OpenToonz の FX です。</p>
+
+<ul>
+  <li>ディフュージョンとハレーションは別々の処理（パス）になっており、個別に有効化と強さの調整ができます。</li>
+  <li>処理はリニア空間（ガンマを外した光の量の空間）で float 計算します。乱数は使わないため、動画でもフレームごとに結果が変わらず、ちらつきません。</li>
+  <li>半径の指定は「画面の短辺に対する％」です。解像度が変わっても見た目の広がりは変わりません。</li>
+</ul>
+
+<h2>1. 必要なファイルと配置</h2>
+
+<p>次のファイルが、OpenToonz の stuff フォルダ内の <code>plugins\MistHalation</code> フォルダにそろっている必要があります。</p>
+
+<div class="files">Dev_MistHalation.plugin  （本プラグイン本体）
+misthalation_help.html   （このヘルプ）</div>
+
+<p>また、本プラグインが使う OpenCV の DLL が OpenToonz 本体の隣に必要です（DepthMap 等の自作プラグインと同じです）。</p>
+
+<div class="files">C:\Program Files\OpenToonz\opencv_world4100.dll</div>
+
+<div class="note">
+<strong>OpenToonz を更新したとき：</strong> plugins フォルダ内のファイルは更新の影響を受けません。
+一方 <code>opencv_world4100.dll</code> は本体フォルダ内にあるため、更新で消える場合があります。
+FX 一覧にプラグインが表示されなくなったら、まずこの DLL が残っているか確認してください。
+</div>
+
+<h2>2. 入力ポート</h2>
+
+<table>
+  <tr><th>ポート</th><th>説明</th></tr>
+  <tr><td>Source</td><td>処理する画像を接続します（必須）。未接続の場合は何も出力されません。</td></tr>
+  <tr><td>Mask</td><td>効きの強さマップです（任意）。輝度がその場所の効きの倍率になります（白＝そのまま、黒／透明＝効かない）。未接続の場合は全面に均一に効きます。例：背景だけ拡散させたい場合に、キャラクター部分を黒くしたマスクを接続します。</td></tr>
+</table>
+
+<h2>3. 原理</h2>
+
+<h3>ディフュージョン（拡散）</h3>
+<p>拡散フィルターは、画面中の光の一部を周囲に散らします。本プラグインでは、原画全体を
+「散乱への寄与」として多段にぼかしたベール（薄い光の膜）を作り、Screen 合成で原画へ戻します。</p>
+<ul>
+  <li><strong>Highlight Bias</strong> が拡散の性格を決めます。0 では全画素が均等に散乱へ寄与し、画面全体が霞む White 系の質感になります。1 では明るい部分だけが寄与し、Bloom に近い効き方になります。既定値 0.55 が Black Pro-Mist の標準的な領域です。</li>
+  <li><strong>Black Lift</strong> は散乱光による影の持ち上がり、<strong>Black Protect</strong> はその抑制です。Protect を上げるほど黒が締まります（Black Pro-Mist の再現では 0.8 前後）。</li>
+  <li><strong>Detail Preserve</strong> は原画の高周波成分（細部の差分）を戻す量です。主線のコントラストが拡散で落ちすぎる場合に上げます。</li>
+</ul>
+
+<h3>ハレーション</h3>
+<p>実フィルムでは、強い光が感光層を通り抜けてフィルムベースで反射し、赤の感光層を裏側から再露光します。
+このため、非常に明るい部分の周囲だけに赤橙色の輪が出て、中間調や肌には出ません。本プラグインではこれを次の仕組みで再現します。</p>
+<ul>
+  <li>対象は <strong>Halation Threshold</strong>（既定 0.8）を超える明るさの部分だけです。</li>
+  <li>ぼかしは 2 段です。小さいぼかしが橙色の芯（内側の輪）、大きいぼかしが深紅の尾（外側の散乱）になります。</li>
+  <li>ぼかしの半径はチャンネルごとに変えています（赤＝そのまま、緑＝0.6 倍、青＝0.3 倍）。赤い光が一番遠くまで届くという物理側の性質を、色を塗るのではなく仕組みで再現しています。</li>
+  <li>合成は Add（加算）です。再露光は露光量の足し算であるためです。</li>
+</ul>
+
+<h2>4. パラメーター</h2>
+
+<h3>Common</h3>
+<table>
+  <tr><th>名前</th><th>既定</th><th>説明</th></tr>
+  <tr><td>Gamma</td><td>2.2</td><td>リニア化のガンマです。通常は変更しません。</td></tr>
+  <tr><td>Exposure</td><td>1.0</td><td>露光倍率です。上げるほど、しきい値に対して明るく判定され、効果が出やすくなります。</td></tr>
+  <tr><td>Threshold</td><td>0.6</td><td>拡散が効き始める輝度です。</td></tr>
+  <tr><td>Softness</td><td>0.15</td><td>しきい値の柔らかさです。小さいと輪郭に硬い境目が出ます。</td></tr>
+  <tr><td>Mix</td><td>1.0</td><td>原画との全体の混合比です。</td></tr>
+  <tr><td>Output Mode</td><td>Result</td><td>Result＝通常出力。Diffusion Only／Halation Only＝各パスだけの確認表示。Highlight Debug＝しきい値の重みを白黒で表示します（調整用）。</td></tr>
+</table>
+
+<h3>Diffusion</h3>
+<table>
+  <tr><th>名前</th><th>既定</th><th>説明</th></tr>
+  <tr><td>Diffusion Enable</td><td>ON</td><td>拡散パスの有効／無効です。</td></tr>
+  <tr><td>Diffusion Strength</td><td>0.5</td><td>ベールの強さです。実フィルターの 1/4 ≒ 0.4、1/2 ≒ 0.65 が目安です。</td></tr>
+  <tr><td>Diffusion Radius (%)</td><td>1.5</td><td>散乱の広がり（短辺比）です。</td></tr>
+  <tr><td>Highlight Bias</td><td>0.55</td><td>0＝全体が霞む（White 系）／1＝明部だけ（Black 系）。</td></tr>
+  <tr><td>Black Lift</td><td>0.25</td><td>影の持ち上がり量です。</td></tr>
+  <tr><td>Black Protect</td><td>0.5</td><td>持ち上がりの抑制です。上げるほど黒が締まります。</td></tr>
+  <tr><td>Detail Preserve</td><td>0.5</td><td>線画・細部の戻し量です。</td></tr>
+  <tr><td>Diffusion Tint R/G/B</td><td>1.0 / 0.98 / 0.92</td><td>ベールの色です。既定は弱い暖色です。</td></tr>
+</table>
+
+<h3>Halation</h3>
+<table>
+  <tr><th>名前</th><th>既定</th><th>説明</th></tr>
+  <tr><td>Halation Enable</td><td>ON</td><td>ハレーションパスの有効／無効です。</td></tr>
+  <tr><td>Halation Strength</td><td>0.6</td><td>輪の強さです。盛りやすいため 0.3～0.8 が実用域です。</td></tr>
+  <tr><td>Halation Radius (%)</td><td>4.0</td><td>輪の広がり（短辺比）です。拡散より大きめが既定です。</td></tr>
+  <tr><td>Halation Threshold</td><td>0.8</td><td>ハレーションが出始める輝度です。肌に輪が出る場合は高すぎます。</td></tr>
+  <tr><td>Halation Falloff</td><td>1.5</td><td>尾の減衰カーブです。大きいほど輪が締まります。</td></tr>
+  <tr><td>Halation Tint R/G/B</td><td>1.0 / 0.35 / 0.12</td><td>輪の色です。既定がフィルム標準の赤橙です。</td></tr>
+</table>
+
+<h2>5. プリセット（目安の数値）</h2>
+
+<table>
+  <tr><th>プリセット</th><th>Diffusion Strength</th><th>Radius</th><th>Bias</th><th>Black Protect</th><th>Halation</th></tr>
+  <tr><td>Pro-Mist 1/4 相当</td><td>0.40</td><td>1.2</td><td>0.45</td><td>0.3</td><td>OFF</td></tr>
+  <tr><td>Pro-Mist 1/2 相当</td><td>0.65</td><td>1.8</td><td>0.45</td><td>0.3</td><td>OFF</td></tr>
+  <tr><td>Black Pro-Mist 1/2 相当</td><td>0.60</td><td>1.8</td><td>0.70</td><td>0.8</td><td>OFF</td></tr>
+  <tr><td>フィルムハレーション標準</td><td>0.15</td><td>1.0</td><td>0.80</td><td>0.5</td><td>Strength 0.6 / Radius 4.0 / Threshold 0.8</td></tr>
+  <tr><td>アニメ撮影・夕景</td><td>0.35</td><td>1.5</td><td>0.60</td><td>0.6</td><td>Strength 0.45 / Radius 3.0 / Threshold 0.75</td></tr>
+  <tr><td>回想・夢（White 強め）</td><td>0.90</td><td>3.0</td><td>0.20</td><td>0.1</td><td>OFF</td></tr>
+</table>
+
+<h2>6. 注意と確認のポイント</h2>
+
+<ul>
+  <li>肌の中間調にハレーションの輪が出る場合は、Halation Threshold が低すぎます。0.8 前後を基準に調整してください。</li>
+  <li>全体がミルキーに浮く場合は Black Protect を上げるか、Black Lift を下げてください。</li>
+  <li>画面の端にある光源のにじみが四角く切れる場合は、処理範囲（マージン）不足の可能性があります。プラグインのログ <code>misthalation_log.txt</code>（プラグインと同じフォルダ）とあわせて報告してください。</li>
+  <li>透明な素材にも光は広がります（出力アルファは原画とにじみの最大値）。後段で合成したときに光が輪郭で切れないための仕様です。</li>
+  <li>調整に迷った場合は Output Mode を Highlight Debug にすると、どの明るさが対象になっているかを白黒で確認できます。</li>
+</ul>
+
+</body>
+</html>

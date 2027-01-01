@@ -121,26 +121,28 @@ class MovieEngine {
 
   // Normalized far-field (0 = near, 1 = far) at model resolution,
   // in tile orientation (row 0 = bottom). Empty Mat on failure.
-  cv::Mat infer(cv::Mat const& img, int use_history) {
+  cv::Mat infer(cv::Mat const& img, int use_history,
+                int anchor_lock) {
     AcquireSRWLockExclusive(&mutex_);
     std::size_t const h = tnzu::hash(img);
     if (!cache_.empty() && h == cache_hash_ &&
-        use_history == cache_hist_) {
+        use_history == cache_hist_ && anchor_lock == cache_lock_) {
       log_line("movie: cache hit (img %dx%d)", img.cols, img.rows);
       cv::Mat hit = cache_.clone();
       ReleaseSRWLockExclusive(&mutex_);
       return hit;
     }
-    log_line("movie: run (img %dx%d, history %d)", img.cols,
-             img.rows, use_history);
+    log_line("movie: run (img %dx%d, history %d, lock %d)",
+             img.cols, img.rows, use_history, anchor_lock);
     auto const t_run = std::chrono::steady_clock::now();
-    cv::Mat result = run(img, use_history);
+    cv::Mat result = run(img, use_history, anchor_lock);
     log_line("movie: run %s in %lld ms",
              result.empty() ? "FAILED" : "done", elapsed_ms(t_run));
     if (!result.empty()) {
       cache_ = result;
       cache_hash_ = h;
       cache_hist_ = use_history;
+      cache_lock_ = anchor_lock;
     }
     ReleaseSRWLockExclusive(&mutex_);
     return result;
@@ -151,7 +153,8 @@ class MovieEngine {
   // depthmap_movie_runner.exe on it (300 s timeout, then the
   // helper is killed and we fall back), and reads the float
   // field back.
-  cv::Mat run(cv::Mat const& img, int use_history) {
+  cv::Mat run(cv::Mat const& img, int use_history,
+              int anchor_lock) {
     try {
       std::wstring const dir = plugin_dir();
       if (dir.empty()) return cv::Mat();
@@ -181,9 +184,11 @@ class MovieEngine {
 
       std::wstring const runner = dir + L"depthmap_movie_runner.exe";
       wchar_t cmd[1024];
-      std::swprintf(cmd, 1024, L"\"%s\" \"%s\" %d %d %d \"%s\"",
+      std::swprintf(cmd, 1024,
+                    L"\"%s\" \"%s\" %d %d %d \"%s\" %d",
                     runner.c_str(), in_path.c_str(), img8.cols,
-                    img8.rows, use_history, out_path.c_str());
+                    img8.rows, use_history, out_path.c_str(),
+                    anchor_lock);
       STARTUPINFOW si = {};
       si.cb = sizeof(si);
       PROCESS_INFORMATION pi = {};
@@ -240,6 +245,7 @@ class MovieEngine {
   cv::Mat cache_;
   std::size_t cache_hash_ = 0;
   int cache_hist_ = -1;
+  int cache_lock_ = -1;
 };
 
 }  // namespace
@@ -285,6 +291,7 @@ class MyFx : public tnzu::Fx {
   //
   enum {
     PARAM_USE_HISTORY,
+    PARAM_ANCHOR_LOCK,
     PARAM_SMOOTH,
     PARAM_INVERT,
     PARAM_COUNT,
@@ -295,6 +302,7 @@ class MyFx : public tnzu::Fx {
   ParamPrototype const* param_prototype(int i) const override {
     static std::array<ParamPrototype, PARAM_COUNT> const params = {
         ParamPrototype{"use_history", PARAM_GROUP_MOVIE, 1, 0, 1},
+        ParamPrototype{"anchor_lock", PARAM_GROUP_MOVIE, 0, 0, 1},
         ParamPrototype{"smooth", PARAM_GROUP_OUTPUT, 0, 0, 50},
         ParamPrototype{"invert", PARAM_GROUP_OUTPUT, 0, 0, 1},
     };
@@ -342,7 +350,8 @@ class MyFx : public tnzu::Fx {
              retimg.cols, retimg.rows, src.cols, src.rows, off.x,
              off.y);
     cv::Mat ai = MovieEngine::instance().infer(
-        src, params.get<int>(PARAM_USE_HISTORY));
+        src, params.get<int>(PARAM_USE_HISTORY),
+        params.get<int>(PARAM_ANCHOR_LOCK));
     if (!ai.empty()) {
       composite_field(src, off, ai, field);
     } else {
